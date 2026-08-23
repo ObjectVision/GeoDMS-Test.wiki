@@ -53,17 +53,17 @@ The filter wipes the matching `.bin` caches so the targeted tests actually re-ru
 | `-linux-gui` | also run GeoDmsGuiQt tests on `.l` (off by default; see [[Running Linux tests on Windows]]) |
 | `-no-gui` | skip the GUI tests (t1630/t1640/t1642) on **any** flavour — for older builds whose GUI binary crashes on the current test scripts |
 | `-all-versions` | show every historical result folder as a column |
-| `-sp` | run GeoDmsRun with `/SP` (PerformanceLogging). **Off by default since 2026-08-23** — see below |
+| `-sp` | run GeoDmsRun with `/SP` (PerformanceLogging, GeoDMS 20.16.0 and later). **Off by default** — see below |
 
 `-report-only` is the fast way to refresh the report after editing the renderer or after a run was interrupted before its report step.
 
 `python full.py -h` prints all of these with the reasoning behind each default, and is the authoritative list; this table is the short form.
 
-### `-sp` (`/SP`) — calibration runs only
+### `-sp` (`/SP`)
 
-`full.py` put `/SP` on every command line until 2026-08-23; the switch only does something from **GeoDMS 20.15.0** or thereabout, where PerformanceLogging was introduced, so older engines ignored it. Nothing in this harness reads `/SP`-only output, while the per-operation estimate and report it enables cost real time: on `t010_operator_test` — tens of thousands of tiny operations, so a per-operation overhead is the whole cost — that is 70k of the log's 74k lines and 5 to 15 s of the wall time, i.e. the timing column ended up measuring a configuration no user runs ([GeoDMS #1203](https://github.com/ObjectVision/GeoDMS/issues/1203)). The allocator series the report plots comes from the `Reserved in Blocks` line, which GeoDMS emits unconditionally, so **the report is unchanged**.
+`/SP` (PerformanceLogging) exists since **GeoDMS 20.16.0**, and the suite leaves it **off**; pass `-sp` to turn it on.
 
-Pass `-sp` for a calibration run, or to exercise `EstimateOperPerformance` / `ReportOperPerformance` — the code path whose accessor-contract defects were GeoDMS #1181. Note that timings from a `-sp` run are **not** comparable with default ones and land in the **same** result folder, so keep them out of the comparison or move the folder aside afterwards.
+Turned on, GeoDMS measures and reports the cost and footprint of each operation under the `performance` message category — every operator run, scheduled calculation and storage read — plus the memory diagnostics on the same gate: the huge-allocation lines, the periodic live-memory census and the end-of-run allocation histogram. All of it goes to the log, and nothing in this harness reads it.
 
 ## 5. PowerShell pitfalls (Windows PowerShell 5.1)
 
