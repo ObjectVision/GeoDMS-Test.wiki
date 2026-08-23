@@ -10,10 +10,10 @@ How the regression suite stores references, computes results, decides pass/fail,
 |---|---|---|
 | **Reference** (expected output) | `D:\SourceData\TestReferenceFiles\` | read-only (`StorageReadOnly="True"`) |
 | **Input / source data** | `D:\SourceData\` | read-only |
-| **Fresh compute / CalcCache** | `C:\LocalData\regression\` | recomputed; intermediates cached here |
+| **Fresh compute** | `C:\LocalData\runs\<run_id>\regression\` | recomputed each round; the round's intermediates land here |
 | **Results + report** | `C:\LocalData\GeoDMS-Test\Regression\` | indicators, logs, `reports\*.html` |
 
-At runtime the separation holds: references are read read-only, the result is computed on-the-fly (e.g. t102 deliberately has **no** `StorageName` so it recomputes instead of caching), and the comparison never reads the live CalcCache.
+At runtime the separation holds: references are read read-only, the result is computed on-the-fly (e.g. t102 deliberately has **no** `StorageName` so it recomputes instead of caching), and the comparison reads the run's own output, never a shared intermediate.
 
 **Caveat:** the references in `TestReferenceFiles` are themselves **build-generated snapshots**, not version-independent ground truth. That is the root of most cross-version failures (see below).
 
@@ -81,9 +81,9 @@ Things worth knowing about the report:
 * **Total time** in a column header = the **sum of all per-test durations** in that column (serial sum, not wall-clock).
 * Sub-second tests legitimately show `0:00:00` and a degenerate `0.01 GB / 9 thr` metric — the sampler can't catch a process that exits instantly. The validation is still real.
 
-## Caching vs. fresh compute (why timings vary)
+## Warm vs. cold runs (why timings vary)
 
-GeoDMS persists calculation results to the CalcCache, so re-running the **same** version is often much faster than the first cold run (e.g. a connect that takes ~50s cold returns in a few seconds warm). The cache is version-specific, so it does not cross-contaminate versions, but it means **timing reflects cache state**. The suite does **not** wipe the global CalcCache between runs (the `remove_local_data_dir_regression` call in `full.py` is intentionally commented out) — wiping it would also throw away expensive prepared data (RSopen base data, NetworkModel PBL prep). For a genuinely cold timing, clear only the relevant subtree.
+A timing reflects what was already on disk. By default a round computes into its own `<LocalDataDir>/runs/<run_id>` root and wipes it at round start, so the round is cold. `-resume` keeps that root and `-report-only` never touches it, so a resumed round reuses whatever its predecessor wrote — the expensive prepared data (RSopen base data, NetworkModel PBL prep) above all — and its timings are warm. Tests whose `.bin` is already stored are skipped and keep their earlier timing in the report.
 
 **The `/SP` window (20.15.0 — 2026-08-23).** `full.py` put `/SP` on every command line until 2026-08-23, but the switch only does something from **GeoDMS 20.15.0** or thereabout, where PerformanceLogging was introduced — older engines ignore it. The overhead is therefore confined to result folders for 20.15.0 and later that were measured before that date. The last **published** results are the ones linked from the [v20.12.0 release](https://github.com/ObjectVision/GeoDMS/releases/tag/v20.12.0), so nothing published carries it. In practice the affected columns are the unpublished 20.16.0 and 20.17.0 folders on OVSRV05. What `/SP` costs is a *per-operation* overhead, so it is negligible on the big project tests and material only on the operation-dense ones — 5 to 15 s of `t010_operator_test` ([GeoDMS #1203](https://github.com/ObjectVision/GeoDMS/issues/1203)); a t010 resample on OVSRV05 is planned to close that gap. Results, verdicts and the allocator series are unaffected throughout. See [[Running tests with Claude]], section `-sp`.
 

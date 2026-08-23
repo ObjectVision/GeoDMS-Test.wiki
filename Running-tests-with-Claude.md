@@ -101,7 +101,7 @@ The point of this suite is to **catch** behavioural changes. When a test fails a
 | Result indicators | `…\Regression\<ver>\<test>.txt` |
 | Reference data (read-only) | `D:\SourceData\TestReferenceFiles\` |
 | Source/input data | `D:\SourceData\` |
-| CalcCache + intermediates | `C:\LocalData\regression\` |
+| Per-round intermediates | `C:\LocalData\runs\<run_id>\` (wiped at round start unless `-resume`) |
 | Detached-run pid/out/err | `…\Regression\run_<tag>.*` |
 | Machine paths config | `batch\local_settings.json` (gitignored) |
 
