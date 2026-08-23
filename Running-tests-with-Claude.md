@@ -46,12 +46,24 @@ The filter wipes the matching `.bin` caches so the targeted tests actually re-ru
 | Flag | Effect |
 |---|---|
 | `-version <v>[.m\|.l]` | which build (e.g. `20.1.0.m`, `20.1.0.l`, `19.0.0`) |
+| `-MT1` / `-MT2` / `-MT3` | multithreading settings handed to GeoDmsRun (`S1`/`C1`, `S2`/`C2`, `S3`/`C3`) |
 | `-tests a,b,c` | comma-separated substrings to run |
 | `-report-only` | regenerate the HTML report from existing result folders, **run nothing** |
+| `-resume` | continue an interrupted round instead of restarting it: keep this round's intermediates rather than wiping them at round start. **Same version only** — a fresh round must wipe, or it silently measures the previous round's leftovers |
 | `-linux-gui` | also run GeoDmsGuiQt tests on `.l` (off by default; see [[Running Linux tests on Windows]]) |
+| `-no-gui` | skip the GUI tests (t1630/t1640/t1642) on **any** flavour — for older builds whose GUI binary crashes on the current test scripts |
 | `-all-versions` | show every historical result folder as a column |
+| `-sp` | run GeoDmsRun with `/SP` (PerformanceLogging). **Off by default since 2026-08-23** — see below |
 
 `-report-only` is the fast way to refresh the report after editing the renderer or after a run was interrupted before its report step.
+
+`python full.py -h` prints all of these with the reasoning behind each default, and is the authoritative list; this table is the short form.
+
+### `-sp` (`/SP`) — calibration runs only
+
+`full.py` put `/SP` on every command line until 2026-08-23; the switch only does something from **GeoDMS 20.15.0** or thereabout, where PerformanceLogging was introduced, so older engines ignored it. Nothing in this harness reads `/SP`-only output, while the per-operation estimate and report it enables cost real time: on `t010_operator_test` — tens of thousands of tiny operations, so a per-operation overhead is the whole cost — that is 70k of the log's 74k lines and 5 to 15 s of the wall time, i.e. the timing column ended up measuring a configuration no user runs ([GeoDMS #1203](https://github.com/ObjectVision/GeoDMS/issues/1203)). The allocator series the report plots comes from the `Reserved in Blocks` line, which GeoDMS emits unconditionally, so **the report is unchanged**.
+
+Pass `-sp` for a calibration run, or to exercise `EstimateOperPerformance` / `ReportOperPerformance` — the code path whose accessor-contract defects were GeoDMS #1181. Note that timings from a `-sp` run are **not** comparable with default ones and land in the **same** result folder, so keep them out of the comparison or move the folder aside afterwards.
 
 ## 5. PowerShell pitfalls (Windows PowerShell 5.1)
 
